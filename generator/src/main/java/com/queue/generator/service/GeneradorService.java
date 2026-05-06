@@ -26,7 +26,10 @@ public class GeneradorService {
             while (corriendo) {
                 try {
                     webClient.post()
-                        .uri("/api/v1/productor/solicitud")
+                        .uri(uriBuilder -> uriBuilder
+                            .path("/api/v1/productor/solicitud")
+                            .queryParam("lambda", lambda)
+                            .build())
                         .retrieve()
                         .bodyToMono(String.class)
                         .subscribe(resp -> log.info("[Generador] λ={}/s | resp={}", lambda, resp));

@@ -33,11 +33,16 @@ public class ProductorController {
     }
 
     @PostMapping("/solicitud")
-    public ResponseEntity<String> recibirSolicitud() {
+    public ResponseEntity<String> recibirSolicitud(
+        @RequestParam(name = "lambda", required = false) Double lambdaRecibida) {
+
+        // Si el generador envió su lambda, usamos esa. Si no, usamos la local.
+        double lambdaActual = (lambdaRecibida != null) ? lambdaRecibida : this.lambda;
+
         boolean procesada = productorService.agregarSolicitudALaCola();
 
         if (procesada) {
-            return ResponseEntity.ok("Solicitud registrada (λ=" + lambda + "). " +
+            return ResponseEntity.ok("Solicitud registrada (λ actual=" + lambdaActual + "). " +
                 "Q(t) actual: " + productorService.obtenerTamanoCola());
         } else {
             return ResponseEntity.status(503).body("Error: Sistema saturado");
