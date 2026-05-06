@@ -1,11 +1,15 @@
 package com.quee.processor.controller;
 
+import com.quee.processor.service.ConsumidorService;
 import com.quee.processor.service.ProductorService;
+import lombok.AllArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
@@ -16,12 +20,16 @@ import java.util.Map;
 public class ProductorController {
 
     private final ProductorService productorService;
+    private final ConsumidorService consumidorService;
 
     @Value("${simulacion.lambda}")
     private double lambda;
 
-    public ProductorController(ProductorService productorService) {
+    @Autowired
+    public ProductorController(ProductorService productorService, ConsumidorService consumidorService)
+    {
         this.productorService = productorService;
+        this.consumidorService = consumidorService;
     }
 
     @PostMapping("/solicitud")
@@ -44,5 +52,13 @@ public class ProductorController {
         estado.put("lambda_configurada", lambda);
         // Aquí podrías añadir más variables del modelo más adelante
         return ResponseEntity.ok(estado);
+    }
+
+    // Escenario 1 — saturación: mu-delay alto = procesa lento = cola crece
+    // Escenario 2 — estable:    mu-delay bajo = procesa rápido = cola se vacía
+    @PostMapping("/mu")
+    public ResponseEntity<String> cambiarMu(@RequestParam long delayMs) {
+        consumidorService.setDelay(delayMs);
+        return ResponseEntity.ok("μ delay actualizado a " + delayMs + "ms");
     }
 }

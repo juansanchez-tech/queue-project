@@ -12,8 +12,17 @@ import java.util.concurrent.BlockingQueue;
 public class ConsumidorService {
     private final BlockingQueue<Long> cola;
 
-    @Value("${simulacion.mu}")
-    private double mu;
+    private volatile long delayMs;
+
+    @Value("${simulacion.mu-delay-ms:200}")
+    public void setDelayMs(long delayMs) {
+        this.delayMs = delayMs;
+    }
+
+    public void setDelay(long newDelay) {
+        this.delayMs = newDelay;
+        log.info("[Consumidor] delay actualizado a {}ms", newDelay);
+    }
 
     public ConsumidorService(BlockingQueue<Long> cola) {
         this.cola = cola;
@@ -21,14 +30,20 @@ public class ConsumidorService {
 
     // Se ejecuta según la tasa mu.
     // Si mu = 3, se ejecuta cada 333ms (1000/3)
-    @Scheduled(fixedDelayString = "${simulacion.mu-delay-ms}")
+    @Scheduled(fixedDelay = 50)
     public void procesarSolicitud() {
-        Long tiempoLlegada = cola.poll(); // Saca el elemento más antiguo (First In, First Out)
+        Long tiempoLlegada = cola.poll();
 
         if (tiempoLlegada != null) {
-            long tiempoEnEspera = System.currentTimeMillis() - tiempoLlegada;
-            log.info(">>>> [Consumidor] Solicitud procesada. Esperó: {}ms. Q(t) restante: {}",
-                tiempoEnEspera, cola.size());
+            long W = System.currentTimeMillis() - tiempoLlegada;
+
+            log.info("[Consumidor] W={}ms | Q(t)={}", W, cola.size());
+
+            try {
+                Thread.sleep(delayMs); // μ real controlado aquí
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 }
